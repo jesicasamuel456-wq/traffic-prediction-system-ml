@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emergency Vehicle Route Priority System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      margin: 0;
+      padding: 0;
+      color: white;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 50px auto;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+      backdrop-filter: blur(10px);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+      color: #38bdf8;
+    }
+
+    p {
+      text-align: center;
+      color: #cbd5e1;
+      margin-bottom: 25px;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: #0ea5e9;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      cursor: pointer;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #0284c7;
+    }
+
+    .result {
+      margin-top: 25px;
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.08);
+      display: none;
+    }
+
+    .result h2 {
+      margin-top: 0;
+      color: #22c55e;
+    }
+
+    .error {
+      margin-top: 20px;
+      color: #f87171;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .route {
+      word-wrap: break-word;
+      font-weight: bold;
+      color: #facc15;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚑 Emergency Vehicle Route Priority System</h1>
+    <p>AI-based ambulance priority prediction and shortest route recommendation</p>
+
+    <div class="form-group">
+      <label for="distance_km">Distance (km)</label>
+      <input type="number" id="distance_km" placeholder="Enter distance in km" step="0.1" />
+    </div>
+
+    <div class="form-group">
+      <label for="traffic_level">Traffic Level (1-10)</label>
+      <input type="number" id="traffic_level" placeholder="Enter traffic level" min="1" max="10" />
+    </div>
+
+    <div class="form-group">
+      <label for="signal_count">Signal Count</label>
+      <input type="number" id="signal_count" placeholder="Enter signal count" />
+    </div>
+
+    <div class="form-group">
+      <label for="road_condition">Road Condition (1-10)</label>
+      <input type="number" id="road_condition" placeholder="Enter road condition" min="1" max="10" />
+    </div>
+
+    <div class="form-group">
+      <label for="weather_score">Weather Score (1-10)</label>
+      <input type="number" id="weather_score" placeholder="Enter weather score" min="1" max="10" />
+    </div>
+
+    <button onclick="predictPriority()">Predict Priority</button>
+
+    <div class="error" id="errorMsg"></div>
+
+    <div class="result" id="resultBox">
+      <h2>Prediction Result</h2>
+      <p><strong>Ambulance Priority:</strong> <span id="priorityResult"></span></p>
+      <p><strong>Recommended Route:</strong> <span class="route" id="routeResult"></span></p>
+      <p><strong>Route Distance:</strong> <span id="distanceResult"></span> km</p>
+    </div>
+  </div>
+
+  <script>
+    async function predictPriority() {
+      const distance_km = parseFloat(document.getElementById("distance_km").value);
+      const traffic_level = parseInt(document.getElementById("traffic_level").value);
+      const signal_count = parseInt(document.getElementById("signal_count").value);
+      const road_condition = parseInt(document.getElementById("road_condition").value);
+      const weather_score = parseInt(document.getElementById("weather_score").value);
+
+      const errorMsg = document.getElementById("errorMsg");
+      const resultBox = document.getElementById("resultBox");
+
+      errorMsg.textContent = "";
+      resultBox.style.display = "none";
+
+      if (
+        isNaN(distance_km) ||
+        isNaN(traffic_level) ||
+        isNaN(signal_count) ||
+        isNaN(road_condition) ||
+        isNaN(weather_score)
+      ) {
+        errorMsg.textContent = "Please fill all fields correctly.";
+        return;
+      }
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/predict", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            distance_km,
+            traffic_level,
+            signal_count,
+            road_condition,
+            weather_score
+          })
+        });
+
+        const data = await response.json();
+
+        if (data.error) {
+          errorMsg.textContent = data.error;
+          return;
+        }
+
+        document.getElementById("priorityResult").textContent =
+          data.ambulance_priority === 1 ? "HIGH PRIORITY 🚨" : "NORMAL PRIORITY ✅";
+
+        document.getElementById("routeResult").textContent =
+          data.recommended_route.join(" → ");
+
+        document.getElementById("distanceResult").textContent =
+          data.route_distance_km;
+
+        resultBox.style.display = "block";
+      } catch (error) {
+        errorMsg.textContent = "Cannot connect to backend. Make sure FastAPI server is running.";
+      }
+    }
+  </script>
+</body>
+</html>
